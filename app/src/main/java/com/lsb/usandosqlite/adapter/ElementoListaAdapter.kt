@@ -1,6 +1,7 @@
 package com.lsb.usandosqlite.adapter
 
 import android.content.Context
+import android.content.Intent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -9,6 +10,7 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import com.lsb.usandosqlite.MainActivity
 import com.lsb.usandosqlite.R
 import com.lsb.usandosqlite.entity.Cadastro
 
@@ -49,7 +51,11 @@ class ElementoListaAdapter(val context: Context, val registros: MutableList<Cada
         }
 
         btEditarElementoLista.setOnClickListener {
-            Toast.makeText(context, "Item $pos pressionado", Toast.LENGTH_SHORT).show()
+            val intent = Intent(context, MainActivity::class.java)
+            intent.putExtra("id", registros[pos].id)
+            intent.putExtra("nome", registros[pos].nome)
+            intent.putExtra("telefone", registros[pos].telefone)
+            context.startActivity(intent)
         }
 
         return view
