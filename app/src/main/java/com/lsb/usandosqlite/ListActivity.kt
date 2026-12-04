@@ -34,6 +34,19 @@ class ListActivity : AppCompatActivity() {
             val intent = Intent(this, MainActivity::class.java)
             startActivity(intent)
         }
+
+        binding.searchView.setOnQueryTextListener(object : android.widget.SearchView.OnQueryTextListener {
+            override fun onQueryTextSubmit(query: String?): Boolean {
+                return false
+            }
+
+            override fun onQueryTextChange(newText: String?): Boolean {
+                val registros = banco.search(newText ?: "")
+                val adapter = ElementoListaAdapter(this@ListActivity, registros)
+                binding.lvCadastro.adapter = adapter
+                return true
+            }
+        })
     }
 
     override fun onStart() {
@@ -42,41 +55,9 @@ class ListActivity : AppCompatActivity() {
     }
 
     private fun montarListaInicial() {
-        /*val registros = listOf<String>(
-            "Brasil",
-            "Argentina",
-            "Paraguai",
-            "Uruguai"
-        )
-
-        val adapter = ArrayAdapter(
-            this, //quem esta mantendo a tela
-            android.R.layout.simple_list_item_1, //destino dos dados
-            registros //origem dos dados
-        )
-
-        binding.lvCadastro.adapter = adapter
-
-         */
-
-        /*val registros = banco.listarCursor()
-
-        val adapter = SimpleCursorAdapter(
-            this,
-            android.R.layout.simple_list_item_1,
-            registros,
-            arrayOf("nome"),
-            intArrayOf(android.R.id.text1),
-            0
-        )
-
-        binding.lvCadastro.adapter = adapter*/
-
-        val registros = banco.listar()
-
+        val query = binding.searchView.query.toString()
+        val registros = banco.search(query)
         val adapter = ElementoListaAdapter(this, registros)
-
         binding.lvCadastro.adapter = adapter
-
     }
 }

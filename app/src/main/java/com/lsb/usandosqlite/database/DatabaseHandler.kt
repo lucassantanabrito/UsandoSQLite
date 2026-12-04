@@ -113,6 +113,35 @@ class DatabaseHandler(context: Context): SQLiteOpenHelper(context, DATABASE_NAME
             )
             registros.add(cadastro)
         }
+        cursor.close()
+
+        return registros
+    }
+
+    fun search(nomeQuery: String): MutableList<Cadastro> {
+        val banco = this.writableDatabase
+
+        val cursor = banco.query(
+            TABLE_NAME,
+            null,
+            "nome LIKE ?",
+            arrayOf("%$nomeQuery%"),
+            null,
+            null,
+            null
+        )
+
+        val registros: MutableList<Cadastro> = mutableListOf<Cadastro>()
+
+        while (cursor.moveToNext()) {
+            val cadastro = Cadastro(
+                cursor.getInt(ID),
+                cursor.getString(NOME),
+                cursor.getString(TELEFONE)
+            )
+            registros.add(cadastro)
+        }
+        cursor.close()
 
         return registros
     }
