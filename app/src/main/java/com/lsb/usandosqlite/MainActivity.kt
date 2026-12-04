@@ -84,6 +84,7 @@ class MainActivity : AppCompatActivity() {
         banco.excluir(binding.etCod.text.toString().toInt())
 
         Toast.makeText( this, "Sucesso", Toast.LENGTH_SHORT ).show()
+        finish()
     }
 
     fun btPesquisarOnClick() {
