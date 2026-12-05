@@ -8,9 +8,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
 import com.lsb.usandosqlite.adapter.ElementoListaAdapter
 import com.lsb.usandosqlite.database.DatabaseHandler
 import com.lsb.usandosqlite.databinding.ActivityListBinding
+import kotlinx.coroutines.launch
 
 class ListActivity : AppCompatActivity() {
     private lateinit var binding: ActivityListBinding
@@ -28,7 +30,7 @@ class ListActivity : AppCompatActivity() {
             insets
         }
 
-        banco = DatabaseHandler.getInstance(this)
+        banco = DatabaseHandler(this)
 
         binding.btIncluir.setOnClickListener {
             val intent = Intent(this, MainActivity::class.java)
@@ -41,9 +43,11 @@ class ListActivity : AppCompatActivity() {
             }
 
             override fun onQueryTextChange(newText: String?): Boolean {
-                val registros = banco.search(newText ?: "")
-                val adapter = ElementoListaAdapter(this@ListActivity, registros)
-                binding.lvCadastro.adapter = adapter
+                lifecycleScope.launch {
+                    val registros = banco.search(newText ?: "")
+                    val adapter = ElementoListaAdapter(this@ListActivity, registros)
+                    binding.lvCadastro.adapter = adapter
+                }
                 return true
             }
         })
@@ -55,9 +59,13 @@ class ListActivity : AppCompatActivity() {
     }
 
     private fun montarListaInicial() {
-        val query = binding.searchView.query.toString()
-        val registros = banco.search(query)
-        val adapter = ElementoListaAdapter(this, registros)
-        binding.lvCadastro.adapter = adapter
+
+        lifecycleScope.launch {
+            val registros = banco.listar()
+            val adapter = ElementoListaAdapter(this@ListActivity, registros)
+            binding.lvCadastro.adapter = adapter
+        }
+
+
     }
 }

@@ -5,164 +5,104 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import com.google.firebase.Firebase
+import com.google.firebase.firestore.firestore
 import com.lsb.usandosqlite.entity.Cadastro
+import kotlinx.coroutines.tasks.await
 
-class DatabaseHandler(context: Context): SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
-    override fun onCreate(banco: SQLiteDatabase?) {
-        banco?.execSQL( "CREATE TABLE IF NOT EXISTS cadastro( _id INTEGER PRIMARY KEY AUTOINCREMENT, " +
-                "nome TEXT, telefone TEXT ) ")
-    }
+class DatabaseHandler(context: Context) {
 
-    override fun onUpgrade(
-        banco: SQLiteDatabase?,
-        oldVersion: Int,
-        newVersion: Int
-    ) {
-        banco?.execSQL("DROP TABLE IF EXISTS cadastro")
-        this.onCreate(banco)
-    }
+    private val banco = Firebase.firestore
 
-    fun inserir( cadastro: Cadastro) {
-        val banco: SQLiteDatabase = this.writableDatabase
+    suspend fun inserir( cadastro: Cadastro) {
 
-        val registro = ContentValues()
-        registro.put("nome", cadastro.nome)
-        registro.put("telefone", cadastro.telefone)
-
-        banco.insert(TABLE_NAME, null, registro)
-
-    }
-
-    fun alterar( cadastro: Cadastro ) {
-        val banco: SQLiteDatabase = this.writableDatabase
-
-        val registro = ContentValues()
-        registro.put("nome", cadastro.nome)
-        registro.put("telefone", cadastro.telefone)
-
-        banco.update(TABLE_NAME, registro, "_id = ${cadastro.id}", null)
-    }
-
-    fun excluir( id: Int ) {
-        val banco: SQLiteDatabase = this.writableDatabase
-
-        banco.delete(TABLE_NAME, "_id = ${id}", null)
-    }
-
-    fun pesquisar( id: Int ): Cadastro? {
-        val banco: SQLiteDatabase = this.writableDatabase
-
-        val cursor = banco.query(
-            TABLE_NAME,
-            null,
-            "_id = ${id}",
-            null,
-            null,
-            null,
-            null
+        val registro = hashMapOf(
+            "nome" to cadastro.nome,
+            "telefone" to cadastro.telefone
         )
 
-        if (cursor.moveToNext()) {
+        banco.collection("cadastro")
+            .document(cadastro.id.toString())
+            .set(registro)
+            .await()
+
+    }
+
+    suspend fun alterar( cadastro: Cadastro ) {
+        val registro = hashMapOf(
+            "nome" to cadastro.nome,
+            "telefone" to cadastro.telefone
+        )
+
+        banco.collection("cadastro")
+            .document(cadastro.id.toString())
+            .set(registro)
+            .await()
+    }
+
+    suspend fun excluir( id: Int ) {
+        banco.collection("cadastro")
+            .document(id.toString())
+            .delete()
+            .await()
+    }
+
+    suspend fun pesquisar( id: Int ): Cadastro? {
+        val document = banco.collection("cadastro")
+            .document(id.toString())
+            .get()
+            .await()
+
+        if (document.exists()) {
             return Cadastro(
-                cursor.getInt(ID),
-                cursor.getString(NOME),
-                cursor.getString(TELEFONE)
+                document.id.toInt(),
+                document.data?.get("nome").toString(),
+                document.data?.get("telefone").toString()
             )
         } else {
             return null
         }
     }
 
-    fun listarCursor(): Cursor {
 
-        val banco = this.writableDatabase
+    suspend fun listar(): MutableList<Cadastro> {
+        val documents = banco.collection("cadastro")
+            .get()
+            .await()
 
-        val cursor = banco.query(
-            TABLE_NAME,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null
-        )
+        val registros = mutableListOf<Cadastro>()
 
-        return cursor
-    }
-
-    fun listar(): MutableList<Cadastro> {
-        val banco = this.writableDatabase
-
-        val cursor = banco.query(
-            TABLE_NAME,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null
-        )
-
-        val registros: MutableList<Cadastro> = mutableListOf<Cadastro>()
-
-        while (cursor.moveToNext()) {
+        for (document in documents) {
             val cadastro = Cadastro(
-                cursor.getInt(ID),
-                cursor.getString(NOME),
-                cursor.getString(TELEFONE)
+                document.id.toInt(),
+                document.data?.get("nome").toString(),
+                document.data?.get("telefone").toString()
             )
             registros.add(cadastro)
         }
-        cursor.close()
 
         return registros
     }
 
-    fun search(nomeQuery: String): MutableList<Cadastro> {
-        val banco = this.writableDatabase
+    suspend fun search(nomeQuery: String): MutableList<Cadastro> {
+        val documents = banco.collection("cadastro")
+            .get()
+            .await()
 
-        val cursor = banco.query(
-            TABLE_NAME,
-            null,
-            "nome LIKE ?",
-            arrayOf("%$nomeQuery%"),
-            null,
-            null,
-            null
-        )
+        val registros = mutableListOf<Cadastro>()
 
-        val registros: MutableList<Cadastro> = mutableListOf<Cadastro>()
-
-        while (cursor.moveToNext()) {
-            val cadastro = Cadastro(
-                cursor.getInt(ID),
-                cursor.getString(NOME),
-                cursor.getString(TELEFONE)
-            )
-            registros.add(cadastro)
-        }
-        cursor.close()
-
-        return registros
-    }
-
-    companion object {
-        private const val ID = 0
-        private const val NOME = 1
-        private const val TELEFONE = 2
-        private const val DATABASE_NAME = "banco.db"
-        private const val TABLE_NAME = "cadastro"
-        private const val DATABASE_VERSION = 1
-
-        @Volatile
-        private var INSTANCE: DatabaseHandler? = null
-
-        fun getInstance(context: Context): DatabaseHandler {
-            return INSTANCE ?: synchronized(this) {
-                val instance = DatabaseHandler(context.applicationContext)
-                INSTANCE = instance
-                return instance
+        for (document in documents) {
+            val nome = document.data?.get("nome")?.toString() ?: ""
+            if (nome.contains(nomeQuery, ignoreCase = true)) {
+                val cadastro = Cadastro(
+                    document.id.toInt(),
+                    nome,
+                    document.data?.get("telefone")?.toString() ?: ""
+                )
+                registros.add(cadastro)
             }
         }
+
+        return registros
     }
 }

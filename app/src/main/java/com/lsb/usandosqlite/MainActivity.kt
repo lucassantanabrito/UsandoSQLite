@@ -8,13 +8,16 @@ import android.view.View
 import android.widget.EditText
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.MainThread
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
 import com.lsb.usandosqlite.database.DatabaseHandler
 import com.lsb.usandosqlite.databinding.ActivityMainBinding
 import com.lsb.usandosqlite.entity.Cadastro
+import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
@@ -32,7 +35,7 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
-        banco = DatabaseHandler.getInstance(this)
+        banco = DatabaseHandler(this)
 
         if (intent.getIntExtra( "id", 0 ) != 0) {
             binding.etCod.setText(intent.getIntExtra("id", 0).toString())
@@ -65,7 +68,10 @@ class MainActivity : AppCompatActivity() {
                 binding.etNome.text.toString(),
                 binding.etTelefone.text.toString()
             )
-            banco.inserir(cadastro)
+            lifecycleScope.launch {
+                banco.inserir(cadastro)
+            }
+
 
         } else {
             val cadastro = Cadastro(
@@ -73,7 +79,11 @@ class MainActivity : AppCompatActivity() {
                 binding.etNome.text.toString(),
                 binding.etTelefone.text.toString()
             )
-            banco.alterar(cadastro)
+
+            lifecycleScope.launch {
+                banco.alterar(cadastro)
+            }
+
 
         }
 
@@ -83,7 +93,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun btExcluirOnClick() {
-        banco.excluir(binding.etCod.text.toString().toInt())
+        lifecycleScope.launch {
+            banco.excluir(binding.etCod.text.toString().toInt())
+        }
 
         Toast.makeText( this, "Sucesso", Toast.LENGTH_SHORT ).show()
         finish()
@@ -110,14 +122,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun pesquisar(etCodPesquisa: EditText) {
-        val cadastro = banco.pesquisar(etCodPesquisa.text.toString().toInt())
 
-        if( cadastro != null ) {
-            binding.etCod.setText(etCodPesquisa.text.toString())
-            binding.etNome.setText( cadastro.nome )
-            binding.etTelefone.setText( cadastro.telefone )
-        } else {
-            Toast.makeText( this, "Registro não encontrado", Toast.LENGTH_SHORT ).show()
+        lifecycleScope.launch {
+           val cadastro = banco.pesquisar(etCodPesquisa.text.toString().toInt())
+
+            if( cadastro != null ) {
+                binding.etCod.setText(etCodPesquisa.text.toString())
+                binding.etNome.setText( cadastro.nome )
+                binding.etTelefone.setText( cadastro.telefone )
+            } else {
+                Toast.makeText(this@MainActivity, "Registro não encontrado", Toast.LENGTH_SHORT ).show()
+            }
         }
     }
 }
